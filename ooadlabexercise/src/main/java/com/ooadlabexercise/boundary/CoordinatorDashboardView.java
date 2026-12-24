@@ -1,0 +1,582 @@
+package com.ooadlabexercise.boundary;
+
+import com.ooadlabexercise.control.CoordinatorController;
+import com.ooadlabexercise.entity.AcademicSupervisor;
+import com.ooadlabexercise.entity.Application;
+import com.ooadlabexercise.entity.Company;
+import com.ooadlabexercise.entity.Opportunity;
+import com.ooadlabexercise.entity.Placement;
+
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+
+public class CoordinatorDashboardView {
+    private String selectedCompanyId;
+    private String selectedOpportunityId;
+    private String selectedApplicationId;
+    private String selectedPlacementId;
+    private String selectedAcademicSupervisorId;
+    private CoordinatorController coordinatorController;
+
+    // optional callback to rreturn to RoleSelectionView
+    private Runnable onSwitchRole;
+
+    //company tab controls
+    private TableView<Company> companyTable;
+    private TextField companyIdField;
+    private TextField companyNameField;
+    private TextField companyIndustryField;
+    private TextField companyAddressField;
+
+    // opportunity tab controls
+    private TableView<Opportunity> opportunityTable;
+    private TextField opportunityIdField;
+    private ComboBox<Company> opportunityCompanyCombo;
+    private TextField opportunityPositionTitleField;
+    private TextField opportunityCapacityField;
+    private TextArea opportunityDescriptionField;
+
+    //application tab controls
+    private TableView<Application> applicationTable;
+
+    //assign academic supervisor tab controls
+    private TableView<Placement> placementTable;
+    private ComboBox<AcademicSupervisor> academicSupervisorCombo;
+
+    //summary tab control
+    private TextArea summaryArea;
+
+    //simple constructor
+    public CoordinatorDashboardView (CoordinatorController coordinatorController) {
+        this(coordinatorController, null);
+    }
+
+    // extra constructor so Main / RoleSelectionView can wire "Switch role"
+    public CoordinatorDashboardView (CoordinatorController coordinatorController, Runnable onSwitchRole) {
+        this.coordinatorController = coordinatorController;
+        this.onSwitchRole = onSwitchRole;
+
+        setTitle("Industrial Training Coordinator Dashboard");
+        setScene(new Scene(buildRootLayout(), 980, 640));
+        refreshAll();
+    }
+
+    private BorderPane buildRootLayout() {
+        BorderPane root = new BorderPane();
+
+        // top header bar
+        Label titleLabel = new Label("Industrial Training Coordinator Dashboard");
+        titleLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button switchRoleButton = new Button("Switch Role");
+        switchRoleButton.setOnAction(e -> {
+            if (onSwitchRole != null) {
+                close();
+                onSwitchRole.run();
+            } else {
+                showMessage("RoleSelectionView is not connected yet.");
+            }
+        });
+
+        HBox header = new HBox(10, titleLabel, spacer, switchRoleBtn);
+        header.setAlignment(Pos.CENTER_LEFT);
+        header.setPadding(new Insets(12, 14, 8, 14));
+        root.setTop(header);
+
+        // Tabs
+        TabPane tabPane = new TabPane();
+        tabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        tabPane.getTabs().addAll(
+                new Tab("Companies", buildCompanyPane()),
+                new Tab("Opportunities", buildOpportunityPane()),
+                new Tab("Applications", buildApplicationPane()),
+                new Tab("Assign Supervisor", buildSupervisorPane()),
+                new Tab("Summary", buildSummaryPane())
+        );
+
+        // Auto-refresh when switching tabs
+        tabPane.getSelectionModel().selectedItemProperty()
+                .addListener((obs, oldTab, newTab) -> refreshAll());
+
+        root.setCenter(tabPane);
+        return root;
+    }
+
+    // ---------- Tab 1: Manage Companies ----------
+    private VBox buildCompanyPane() {
+        companyTable = new TableView<>();
+
+        TableColumn<Company, String> idCol = new TableColumn<>("Company ID");
+        idCol.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().getCompanyId())));
+        idCol.setPrefWidth(130);
+
+        TableColumn<Company, String> nameCol = new TableColumn<>("Name");
+        nameCol.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().getName())));
+        nameCol.setPrefWidth(220);
+
+        TableColumn<Company, String> industryCol = new TableColumn<>("Industry");
+        industryCol.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().getIndustry())));
+        industryCol.setPrefWidth(180);
+
+        TableColumn<Company, String> addressCol = new TableColumn<>("Address");
+        addressCol.setCellValueFactory(c -> new SimpleStringProperty(safe(c.getValue().getAddress())));
+        addressCol.setPrefWidth(360);
+
+        companyTable.getColumns().addAll(idCol, nameCol, industryCol, addressCol);
+        VBox.setVgrow(companyTable, Priority.ALWAYS);
+
+        companyTable.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, selected) -> {
+            if (selected != null) {
+                selectedCompanyId = selected.getCompanyId();
+                companyIdField.setText(safe(selected.getCompanyId()));
+                companyNameField.setText(safe(selected.getName()));
+                companyIndustryField.setText(safe(selected.getIndustry()));
+                companyAddressField.setText(safe(selected.getAddress()));
+            }
+        });
+
+        companyIdField = new TextField();
+        companyNameField = new TextField();
+        companyIndustryField = new TextField();
+        companyAddressField = new TextField();
+
+        Button saveBtn = new Button("Save / Update Company");
+        saveBtn.setOnAction(e -> createOrEditCompany());
+        Button clearBtn = new Button("Clear Form");
+        clearBtn.setOnAction(e -> clearCompanyForm());
+
+        GridPane form = createFormGrid();
+        form.addRow(0, new Label("Company ID:"), companyIdField);
+        form.addRow(1, new Label("Name:"), companyNameField);
+        form.addRow(2, new Label("Industry:"), companyIndustryField);
+        form.addRow(3, new Label("Address:"), companyAddressField);
+        form.add(new HBox(8, saveBtn, clearBtn), 1, 4);
+
+        VBox box = new VBox(10, companyTable, form);
+        box.setPadding(new Insets(12));
+        return box;
+    }
+
+    // ---------- Tab 2: Manage Opportunities ----------
+    private VBox buildOpportunityPane() {
+        opportunityTable = new TableView<>();
+
+        TableColumn<Opportunity, String> idCol = new TableColumn<>("Opp ID");
+        idCol.setCellValueFactory(o -> new SimpleStringProperty(safe(o.getValue().getOpportunityId())));
+        idCol.setPrefWidth(110);
+
+        TableColumn<Opportunity, String> companyCol = new TableColumn<>("Company");
+        companyCol.setCellValueFactory(o -> {
+            Company c = o.getValue().getCompany();
+            return new SimpleStringProperty(c != null ? safe(c.getName()) : "-");
+        });
+        companyCol.setPrefWidth(180);
+
+        TableColumn<Opportunity, String> titleCol = new TableColumn<>("Position");
+        titleCol.setCellValueFactory(o -> new SimpleStringProperty(safe(o.getValue().getPositionTitle())));
+        titleCol.setPrefWidth(200);
+
+        TableColumn<Opportunity, String> slotsCol = new TableColumn<>("Approved / Capacity");
+        slotsCol.setCellValueFactory(o -> new SimpleStringProperty(
+                o.getValue().getApprovedCount() + " / " + o.getValue().getCapacity()));
+        slotsCol.setPrefWidth(140);
+
+        TableColumn<Opportunity, String> descCol = new TableColumn<>("Description");
+        descCol.setCellValueFactory(o -> new SimpleStringProperty(safe(o.getValue().getDescription())));
+        descCol.setPrefWidth(280);
+
+        opportunityTable.getColumns().addAll(idCol, companyCol, titleCol, slotsCol, descCol);
+        VBox.setVgrow(opportunityTable, Priority.ALWAYS);
+
+        opportunityTable.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, selected) -> {
+            if (selected != null) {
+                selectedOpportunityId = selected.getOpportunityId();
+                oppIdField.setText(safe(selected.getOpportunityId()));
+                oppTitleField.setText(safe(selected.getPositionTitle()));
+                oppCapacityField.setText(String.valueOf(selected.getCapacity()));
+                oppDescField.setText(safe(selected.getDescription()));
+
+                if (selected.getCompany() != null) {
+                    String targetId = selected.getCompany().getCompanyId();
+                    for (Company c : oppCompanyCombo.getItems()) {
+                        if (c.getCompanyId().equals(targetId)) {
+                            oppCompanyCombo.setValue(c);
+                            break;
+                        }
+                    }
+                }
+            }
+        });
+
+        oppIdField = new TextField();
+        oppCompanyCombo = new ComboBox<>();
+        oppCompanyCombo.setMaxWidth(Double.MAX_VALUE);
+        oppTitleField = new TextField();
+        oppCapacityField = new TextField();
+        oppDescField = new TextField();
+
+        Button saveBtn = new Button("Save / Update Opportunity");
+        saveBtn.setOnAction(e -> createOrEditOpportunity());
+        Button clearBtn = new Button("Clear Form");
+        clearBtn.setOnAction(e -> clearOpportunityForm());
+
+        GridPane form = createFormGrid();
+        form.addRow(0, new Label("Opportunity ID:"), oppIdField);
+        form.addRow(1, new Label("Company:"), oppCompanyCombo);
+        form.addRow(2, new Label("Position Title:"), oppTitleField);
+        form.addRow(3, new Label("Capacity:"), oppCapacityField);
+        form.addRow(4, new Label("Description:"), oppDescField);
+        form.add(new HBox(8, saveBtn, clearBtn), 1, 5);
+
+        VBox box = new VBox(10, opportunityTable, form);
+        box.setPadding(new Insets(12));
+        return box;
+    }
+
+    // ---------- Tab 3: Approve / Reject Applications ----------
+    private VBox buildApplicationPane() {
+        applicationTable = new TableView<>();
+
+        TableColumn<Application, String> idCol = new TableColumn<>("App ID");
+        idCol.setCellValueFactory(a -> new SimpleStringProperty(safe(a.getValue().getApplicationId())));
+        idCol.setPrefWidth(100);
+
+        TableColumn<Application, String> studentCol = new TableColumn<>("Student");
+        studentCol.setCellValueFactory(a -> new SimpleStringProperty(
+                a.getValue().getStudent() != null ? safe(a.getValue().getStudent().getFullName()) : "-"));
+        studentCol.setPrefWidth(170);
+
+        TableColumn<Application, String> companyCol = new TableColumn<>("Company");
+        companyCol.setCellValueFactory(a -> {
+            Opportunity o = a.getValue().getOpportunity();
+            return new SimpleStringProperty((o != null && o.getCompany() != null)
+                    ? safe(o.getCompany().getName()) : "-");
+        });
+        companyCol.setPrefWidth(170);
+
+        TableColumn<Application, String> posCol = new TableColumn<>("Position");
+        posCol.setCellValueFactory(a -> {
+            Opportunity o = a.getValue().getOpportunity();
+            return new SimpleStringProperty(o != null ? safe(o.getPositionTitle()) : "-");
+        });
+        posCol.setPrefWidth(170);
+
+        TableColumn<Application, String> slotsCol = new TableColumn<>("Slots Used");
+        slotsCol.setCellValueFactory(a -> {
+            Opportunity o = a.getValue().getOpportunity();
+            return new SimpleStringProperty(o != null ? (o.getApprovedCount() + " / " + o.getCapacity()) : "-");
+        });
+        slotsCol.setPrefWidth(95);
+
+        TableColumn<Application, String> statusCol = new TableColumn<>("Status");
+        statusCol.setCellValueFactory(a -> new SimpleStringProperty(safe(a.getValue().getStatus())));
+        statusCol.setPrefWidth(105);
+
+        TableColumn<Application, String> dateCol = new TableColumn<>("Applied Date");
+        dateCol.setCellValueFactory(a -> new SimpleStringProperty(
+                a.getValue().getAppliedDate() != null ? a.getValue().getAppliedDate().toString() : "-"));
+        dateCol.setPrefWidth(115);
+
+        applicationTable.getColumns().addAll(
+                idCol, studentCol, companyCol, posCol, slotsCol, statusCol, dateCol);
+        VBox.setVgrow(applicationTable, Priority.ALWAYS);
+
+        applicationTable.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, selected) -> {
+            selectedApplicationId = (selected != null) ? selected.getApplicationId() : null;
+        });
+
+        Button approveBtn = new Button("Approve Selected");
+        approveBtn.setOnAction(e -> approveApplication(selectedApplicationId));
+        Button rejectBtn = new Button("Reject Selected");
+        rejectBtn.setOnAction(e -> rejectApplication(selectedApplicationId));
+
+        HBox buttons = new HBox(8, approveBtn, rejectBtn);
+        buttons.setAlignment(Pos.CENTER_RIGHT);
+
+        VBox box = new VBox(10, applicationTable, buttons);
+        box.setPadding(new Insets(12));
+        return box;
+    }
+
+    // ---------- Tab 4: Assign Academic Supervisor ----------
+    private VBox buildSupervisorPane() {
+        placementTable = new TableView<>();
+
+        TableColumn<Placement, String> idCol = new TableColumn<>("Placement ID");
+        idCol.setCellValueFactory(p -> new SimpleStringProperty(safe(p.getValue().getPlacementId())));
+        idCol.setPrefWidth(120);
+
+        TableColumn<Placement, String> studentCol = new TableColumn<>("Student");
+        studentCol.setCellValueFactory(p -> {
+            Application a = p.getValue().getApplication();
+            return new SimpleStringProperty((a != null && a.getStudent() != null)
+                    ? safe(a.getStudent().getFullName()) : "-");
+        });
+        studentCol.setPrefWidth(180);
+
+        TableColumn<Placement, String> companyCol = new TableColumn<>("Company");
+        companyCol.setCellValueFactory(p -> {
+            Application a = p.getValue().getApplication();
+            Opportunity o = (a != null) ? a.getOpportunity() : null;
+            return new SimpleStringProperty((o != null && o.getCompany() != null)
+                    ? safe(o.getCompany().getName()) : "-");
+        });
+        companyCol.setPrefWidth(180);
+
+        TableColumn<Placement, String> posCol = new TableColumn<>("Position");
+        posCol.setCellValueFactory(p -> {
+            Application a = p.getValue().getApplication();
+            Opportunity o = (a != null) ? a.getOpportunity() : null;
+            return new SimpleStringProperty(o != null ? safe(o.getPositionTitle()) : "-");
+        });
+        posCol.setPrefWidth(180);
+
+        TableColumn<Placement, String> statusCol = new TableColumn<>("Status");
+        statusCol.setCellValueFactory(p -> new SimpleStringProperty(safe(p.getValue().getStatus())));
+        statusCol.setPrefWidth(100);
+
+        TableColumn<Placement, String> supCol = new TableColumn<>("Academic Supervisor");
+        supCol.setCellValueFactory(p -> new SimpleStringProperty(
+                p.getValue().getAcademicSupervisor() != null
+                        ? safe(p.getValue().getAcademicSupervisor().getFullName())
+                        : "Unassigned"));
+        supCol.setPrefWidth(180);
+
+        placementTable.getColumns().addAll(idCol, studentCol, companyCol, posCol, statusCol, supCol);
+        VBox.setVgrow(placementTable, Priority.ALWAYS);
+
+        placementTable.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, selected) -> {
+            selectedPlacementId = (selected != null) ? selected.getPlacementId() : null;
+        });
+
+        academicSupCombo = new ComboBox<>();
+        academicSupCombo.setPrefWidth(250);
+
+        Button assignBtn = new Button("Assign Supervisor");
+        assignBtn.setOnAction(e -> {
+            AcademicSupervisor sup = academicSupCombo.getValue();
+            selectedSupervisorId = (sup != null) ? sup.getUserId() : null;
+            assignAcademicSupervisor(selectedPlacementId, selectedSupervisorId);
+        });
+
+        HBox controls = new HBox(10, new Label("Academic Supervisor:"), academicSupCombo, assignBtn);
+        controls.setAlignment(Pos.CENTER_RIGHT);
+
+        VBox box = new VBox(10, placementTable, controls);
+        box.setPadding(new Insets(12));
+        return box;
+    }
+
+    // ---------- Tab 5: Summary ----------
+    private VBox buildSummaryPane() {
+        summaryArea = new TextArea();
+        summaryArea.setEditable(false);
+        summaryArea.setStyle("-fx-font-family: monospace; -fx-font-size: 15px;");
+        VBox.setVgrow(summaryArea, Priority.ALWAYS);
+
+        Button refreshBtn = new Button("Refresh Summary");
+        refreshBtn.setOnAction(e -> refreshSummary());
+
+        HBox bottom = new HBox(refreshBtn);
+        bottom.setAlignment(Pos.CENTER_RIGHT);
+
+        VBox box = new VBox(10, summaryArea, bottom);
+        box.setPadding(new Insets(15));
+        return box;
+    }
+
+    // ---------- UML Boundary Operations ----------
+    public void createOrEditCompany() {
+        try {
+            Company saved = coordinatorController.createOrEditCompany(
+                    companyIdField.getText(),
+                    companyNameField.getText(),
+                    companyIndustryField.getText(),
+                    companyAddressField.getText());
+            selectedCompanyId = saved.getCompanyId();
+            refreshAll();
+            showMessage("Company saved: " + saved.getName());
+        } catch (RuntimeException ex) {
+            showMessage(ex.getMessage());
+        }
+    }
+
+    public void createOrEditOpportunity() {
+        Company company = oppCompanyCombo.getValue();
+        if (company == null) {
+            showMessage("Please create and select a company first.");
+            return;
+        }
+        int capacity;
+        try {
+            capacity = Integer.parseInt(oppCapacityField.getText().trim());
+        } catch (NumberFormatException ex) {
+            showMessage("Capacity must be a valid whole number.");
+            return;
+        }
+
+        try {
+            Opportunity saved = coordinatorController.createOrEditOpportunity(
+                    oppIdField.getText(),
+                    company.getCompanyId(),
+                    oppTitleField.getText(),
+                    capacity,
+                    oppDescField.getText());
+            selectedOpportunityId = saved.getOpportunityId();
+            refreshAll();
+            showMessage("Opportunity saved: " + saved.getPositionTitle());
+        } catch (RuntimeException ex) {
+            showMessage(ex.getMessage());
+        }
+    }
+
+    public void approveApplication(String appId) {
+        if (appId == null || appId.isEmpty()) {
+            showMessage("Please select an application from the table first.");
+            return;
+        }
+        try {
+            Placement placement = coordinatorController.approveApplication(appId);
+            refreshAll();
+            showMessage("Application approved! Placement created: " + placement.getPlacementId());
+        } catch (RuntimeException ex) {
+            showMessage(ex.getMessage());
+        }
+    }
+
+    public void rejectApplication(String appId) {
+        if (appId == null || appId.isEmpty()) {
+            showMessage("Please select an application from the table first.");
+            return;
+        }
+        try {
+            coordinatorController.rejectApplication(appId);
+            refreshAll();
+            showMessage("Application rejected: " + appId);
+        } catch (RuntimeException ex) {
+            showMessage(ex.getMessage());
+        }
+    }
+
+    public void assignAcademicSupervisor(String placementId, String supId) {
+        if (placementId == null || placementId.isEmpty()) {
+            showMessage("Please select a placement from the table first.");
+            return;
+        }
+        if (supId == null || supId.isEmpty()) {
+            showMessage("Please select an academic supervisor.");
+            return;
+        }
+        try {
+            coordinatorController.assignAcademicSupervisor(placementId, supId);
+            refreshAll();
+            showMessage("Academic supervisor assigned to " + placementId + ".");
+        } catch (RuntimeException ex) {
+            showMessage(ex.getMessage());
+        }
+    }
+
+    public void refreshSummary() {
+        summaryArea.setText(coordinatorController.getSummaryCounts());
+    }
+
+    public void showMessage(String msg) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.initOwner(this);
+        alert.setTitle("Coordinator Notice");
+        alert.setHeaderText(null);
+        alert.setContentText(msg);
+        alert.showAndWait();
+    }
+
+    // ---------- Helpers ----------
+    private void refreshAll() {
+        refreshCompanies();
+        refreshOpportunities();
+        refreshApplications();
+        refreshPlacements();
+        refreshSummary();
+    }
+
+    private void refreshCompanies() {
+        companyTable.setItems(FXCollections.observableArrayList(coordinatorController.getCompanies()));
+
+        Company prev = oppCompanyCombo.getValue();
+        String prevId = (prev != null) ? prev.getCompanyId() : null;
+        oppCompanyCombo.setItems(FXCollections.observableArrayList(coordinatorController.getCompanies()));
+        if (prevId != null) {
+            for (Company c : oppCompanyCombo.getItems()) {
+                if (c.getCompanyId().equals(prevId)) {
+                    oppCompanyCombo.setValue(c);
+                    break;
+                }
+            }
+        }
+    }
+
+    private void refreshOpportunities() {
+        opportunityTable.setItems(FXCollections.observableArrayList(coordinatorController.getOpportunities()));
+    }
+
+    private void refreshApplications() {
+        applicationTable.setItems(FXCollections.observableArrayList(coordinatorController.getApplications()));
+    }
+
+    private void refreshPlacements() {
+        placementTable.setItems(FXCollections.observableArrayList(coordinatorController.getPlacements()));
+        academicSupCombo.setItems(FXCollections.observableArrayList(coordinatorController.getAcademicSupervisors()));
+    }
+
+    private void clearCompanyForm() {
+        companyTable.getSelectionModel().clearSelection();
+        selectedCompanyId = null;
+        companyIdField.clear();
+        companyNameField.clear();
+        companyIndustryField.clear();
+        companyAddressField.clear();
+    }
+
+    private void clearOpportunityForm() {
+        opportunityTable.getSelectionModel().clearSelection();
+        selectedOpportunityId = null;
+        oppIdField.clear();
+        oppTitleField.clear();
+        oppCapacityField.clear();
+        oppDescField.clear();
+    }
+
+    private GridPane createFormGrid() {
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(8);
+        grid.setPadding(new Insets(8, 0, 0, 0));
+        return grid;
+    }
+
+    private String safe(String value) {
+        return value == null ? "" : value;
+    }
+}
