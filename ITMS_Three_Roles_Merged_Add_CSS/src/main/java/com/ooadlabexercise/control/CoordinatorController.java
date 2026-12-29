@@ -50,21 +50,26 @@ public class CoordinatorController {
         }
     }
 
+
     // 2. create a new opportunity or update it if opportunityId already exists
     public Opportunity createOrEditOpportunity(String opportunityId, String positionTitle, int capacity,
-                                                String description, String companyId) {
+                                            String description, String companyId) {
+
         if (opportunityId == null || opportunityId.trim().isEmpty()) {
             throw new IllegalArgumentException("Opportunity ID cannot be null or empty.");
         }
+
         if (positionTitle == null || positionTitle.trim().isEmpty()) {
             throw new IllegalArgumentException("Position title cannot be null or empty.");
         }
+
         if (capacity <= 0) {
             throw new IllegalArgumentException("Capacity must be a positive integer.");
         }
 
         DataStore store = DataStore.getInstance();
         Company company = store.findCompanyById(companyId);
+
         if (company == null) {
             throw new IllegalArgumentException("Company not found: " + companyId);
         }
@@ -74,27 +79,37 @@ public class CoordinatorController {
         String cleanDescription = (description != null) ? description.trim() : "";
 
         Opportunity existingOpportunity = store.findOpportunityById(id);
+        boolean isNew = (existingOpportunity == null);
 
         if (existingOpportunity != null) {
-            if (capacity < existingOpportunity.getApprovedCount()){
-                throw new IllegalStateException("Capacity cannot be less than the number of approved applications (" + existingOpportunity.getApprovedCount() + ").");
+
+            if (capacity < existingOpportunity.getApprovedCount()) {
+                throw new IllegalStateException(
+                    "Capacity cannot be less than the number of approved applications ("
+                    + existingOpportunity.getApprovedCount() + ")."
+                );
             }
-            // Update existing opportunity
+
             existingOpportunity.setPositionTitle(cleanTitle);
             existingOpportunity.setCapacity(capacity);
             existingOpportunity.setDescription(cleanDescription);
             existingOpportunity.setCompany(company);
-            
+
             return existingOpportunity;
+
         } else {
-            // Create new opportunity
-            Opportunity newOpportunity = new Opportunity(id, cleanTitle, capacity, cleanDescription, company);
+
+            Opportunity newOpportunity = new Opportunity(
+                id, cleanTitle, capacity, cleanDescription, company
+            );
+
             store.addOpportunity(newOpportunity);
-            company.addOpportunity(newOpportunity); // Associate with the company
+            company.addOpportunity(newOpportunity);
+
             return newOpportunity;
         }
     }
-
+    
     //3. Approve a Pending application, create a Placement and cancel other applications
     public Placement approveApplication(String applicationId) {
         DataStore store = DataStore.getInstance();

@@ -460,10 +460,12 @@ public class CoordinatorDashboardView extends Stage {
 
     public void createOrEditOpportunity() {
         Company company = opportunityCompanyCombo.getValue();
+
         if (company == null) {
             showMessage("Please create and select a company first.");
             return;
         }
+
         int capacity;
         try {
             capacity = Integer.parseInt(opportunityCapacityField.getText().trim());
@@ -473,15 +475,26 @@ public class CoordinatorDashboardView extends Stage {
         }
 
         try {
+            // Check whether opportunity already exists
+            boolean isNew = coordinatorController.getOpportunities().stream()
+                    .noneMatch(o -> o.getOpportunityId().equals(opportunityIdField.getText().trim()));
+
             Opportunity saved = coordinatorController.createOrEditOpportunity(
                     opportunityIdField.getText(),
                     opportunityPositionTitleField.getText(),
                     capacity,
                     opportunityDescriptionField.getText(),
                     company.getCompanyId());
+
             selectedOpportunityId = saved.getOpportunityId();
             refreshAll();
-            showMessage("Opportunity saved: " + saved.getPositionTitle());
+
+            if (isNew) {
+                showMessage("Opportunity added successfully: " + saved.getPositionTitle());
+            } else {
+                showMessage("Opportunity updated successfully: " + saved.getPositionTitle());
+            }
+
         } catch (RuntimeException ex) {
             showMessage(ex.getMessage());
         }
