@@ -48,6 +48,10 @@ public class Opportunity {
         this.description = desc;
     }
 
+    public void setCompany(Company company) {
+        this.company = company;
+    }
+
     public Company getCompany() {
         return company;
     }

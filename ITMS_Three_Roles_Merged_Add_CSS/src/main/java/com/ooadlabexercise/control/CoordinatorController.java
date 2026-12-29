@@ -83,6 +83,8 @@ public class CoordinatorController {
             existingOpportunity.setPositionTitle(cleanTitle);
             existingOpportunity.setCapacity(capacity);
             existingOpportunity.setDescription(cleanDescription);
+            existingOpportunity.setCompany(company);
+            
             return existingOpportunity;
         } else {
             // Create new opportunity
