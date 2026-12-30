@@ -87,5 +87,25 @@ public final class SampleDataLoader {
         assignedPlacement.addWeeklyReport(new WeeklyReport(
                 "PL-001-WR-001", 1,
                 "Completed the company orientation and reviewed the development team's workflow.", null));
+
+        // Second supervisor and student, to show that supervisors see only their own placements
+        AcademicSupervisor otherSupervisor = new AcademicSupervisor(
+                "AS-002", "Dr. Farid Rahman", "farid.rahman@example.edu.my",
+                "STAFF-002", "Faculty of Computing and Informatics");
+        Student otherStudent = new Student(
+                "ST-003", "Nur Aina", "nur.aina@example.edu.my",
+                "STU-2026003", "Bachelor of Computer Science");
+        Opportunity opportunityThree = new Opportunity(
+                "OP-003", "QA Intern", 1, "Assist with software testing.", companyTwo);
+        store.addUser(otherSupervisor);
+        store.addUser(otherStudent);
+        store.addOpportunity(opportunityThree);
+        companyTwo.addOpportunity(opportunityThree);
+        Application otherApplication = new Application("APP-004", otherStudent, opportunityThree);
+        otherApplication.approve();
+        store.addApplication(otherApplication);
+        opportunityThree.addApplication(otherApplication);
+        placementController.createPlacementFromApplication(otherApplication)
+                .assignAcademicSupervisor(otherSupervisor);
     }
 }

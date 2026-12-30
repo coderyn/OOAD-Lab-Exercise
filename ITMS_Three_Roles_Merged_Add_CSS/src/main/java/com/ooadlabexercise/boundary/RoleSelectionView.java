@@ -1,5 +1,6 @@
 package com.ooadlabexercise.boundary;
 
+import com.ooadlabexercise.control.AcademicSupervisorController;
 import com.ooadlabexercise.control.CompanySupervisorController;
 import com.ooadlabexercise.control.CoordinatorController;
 import com.ooadlabexercise.control.PlacementController;
@@ -88,7 +89,8 @@ public class RoleSelectionView extends Stage {
             String role = person.getRole();
             if ("Student".equals(role)
                     || "Coordinator".equals(role)
-                    || "Company Supervisor".equals(role)) {
+                    || "Company Supervisor".equals(role)
+                    || "Academic Supervisor".equals(role)) {
                 supportedAccounts.add(person);
             }
         }
@@ -126,6 +128,14 @@ public class RoleSelectionView extends Stage {
                         new CompanySupervisorController(sessionController, placementController);
                 final Stage[] holder = new Stage[1];
                 CompanySupervisorView view = new CompanySupervisorView(controller, () -> returnToRoleSelection(holder[0]));
+                holder[0] = view;
+                hide();
+                showDashboard(view);
+            } else if ("Academic Supervisor".equals(role)) {
+                AcademicSupervisorController controller =
+                        new AcademicSupervisorController(sessionController, placementController);
+                final Stage[] holder = new Stage[1];
+                AcademicSupervisorView view = new AcademicSupervisorView(controller, () -> returnToRoleSelection(holder[0]));
                 holder[0] = view;
                 hide();
                 showDashboard(view);
