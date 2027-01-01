@@ -25,4 +25,9 @@ public class AcademicSupervisor extends Person {
     public void setDepartment(String department) {
         this.department = department;
     }
+
+    @Override
+    public String getRoleDescription() {
+        return "Academic Supervisor access: review weekly reports, provide feedback and record Company Supervisors.";
+    }
 }

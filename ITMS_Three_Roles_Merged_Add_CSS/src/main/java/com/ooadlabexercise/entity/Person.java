@@ -29,6 +29,9 @@ public abstract class Person {
         return role;
     }
 
+    /** Role-specific description, implemented by each Person subtype. */
+    public abstract String getRoleDescription();
+
     @Override
     public String toString() {
         return fullName + " (" + role + ")";

@@ -22,6 +22,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /** Entry screen for the three currently integrated sample-account roles. */
@@ -61,6 +62,14 @@ public class RoleSelectionView extends Stage {
                 "Choose a sample account to continue to the appropriate dashboard.");
         explanation.getStyleClass().add("selection-description");
         explanation.setWrapText(true);
+        accountComboBox.valueProperty().addListener((observable, oldValue, selected) -> {
+            if (selected == null) {
+                explanation.setText("Choose a sample account to continue to the appropriate dashboard.");
+            } else {
+                // Polymorphic call: the selected Person subtype supplies its own role description.
+                explanation.setText(selected.getRoleDescription());
+            }
+        });
 
         accountComboBox.setPromptText("Choose a sample account");
         accountComboBox.setMaxWidth(Double.MAX_VALUE);
@@ -94,10 +103,28 @@ public class RoleSelectionView extends Stage {
                 supportedAccounts.add(person);
             }
         }
+        // Sort only the displayed account list; the shared DataStore order is unchanged.
+        supportedAccounts.sort(Comparator.comparingInt(person -> getRoleDisplayOrder(person.getRole())));
         accountComboBox.setItems(FXCollections.observableArrayList(supportedAccounts));
         if (!supportedAccounts.isEmpty()) {
             accountComboBox.getSelectionModel().selectFirst();
         }
+    }
+
+    private int getRoleDisplayOrder(String role) {
+        if ("Student".equals(role)) {
+            return 0;
+        }
+        if ("Academic Supervisor".equals(role)) {
+            return 1;
+        }
+        if ("Company Supervisor".equals(role)) {
+            return 2;
+        }
+        if ("Coordinator".equals(role)) {
+            return 3;
+        }
+        return Integer.MAX_VALUE;
     }
 
     private void openSelectedDashboard() {

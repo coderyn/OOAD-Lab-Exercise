@@ -105,7 +105,6 @@ public class AcademicSupervisorView extends Stage {
     private void refresh() {
         placements.getSelectionModel().clearSelection();
         placements.getItems().setAll(controller.getAssignedPlacements());
-        supervisor.getItems().setAll(controller.getCompanySupervisors());
         showPlacement(null);
         placements.getSelectionModel().selectFirst();
     }
@@ -115,6 +114,11 @@ public class AcademicSupervisorView extends Stage {
         reports.setItems(p == null ? FXCollections.observableArrayList()
                 : FXCollections.observableArrayList(controller.getWeeklyReports(p.getPlacementId())));
         showReport(null);
+        if (p == null) {
+            supervisor.getItems().clear();
+        } else {
+            supervisor.getItems().setAll(controller.getCompanySupervisorsForPlacement(p.getPlacementId()));
+        }
         supervisor.setValue(p == null ? null : p.getCompanySupervisor());
         reportedName.clear();
         recorded.setText(p == null || p.getCompanySupervisor() == null ? "Not recorded yet"

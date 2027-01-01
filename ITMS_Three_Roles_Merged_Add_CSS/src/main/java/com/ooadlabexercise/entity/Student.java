@@ -43,4 +43,9 @@ public class Student extends Person{ // inheritance
     public boolean canApply(){
         return !hasApprovedPlacement();
     }
+
+    @Override
+    public String getRoleDescription() {
+        return "Student access: browse internship opportunities, submit applications and weekly progress reports.";
+    }
 }

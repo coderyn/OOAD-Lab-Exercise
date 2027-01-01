@@ -25,4 +25,9 @@ public class Coordinator extends Person{
     public void setOffice(String office) {
         this.office = office;
     }
+
+    @Override
+    public String getRoleDescription() {
+        return "Coordinator access: manage companies and opportunities, process applications and assign Academic Supervisors.";
+    }
 }

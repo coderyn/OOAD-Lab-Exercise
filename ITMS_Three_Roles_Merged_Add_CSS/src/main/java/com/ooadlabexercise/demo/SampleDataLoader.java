@@ -54,6 +54,11 @@ public final class SampleDataLoader {
         CompanySupervisor companySupervisor = new CompanySupervisor(
                 "CS-001", "Jason Lee", "jason.lee@northstar.example",
                 "SUP-001", "Technical Team Lead");
+        companySupervisor.setCompany(companyOne);
+        CompanySupervisor secondCompanySupervisor = new CompanySupervisor(
+                "CS-002", "Michelle Tan", "michelle.tan@vertex.example",
+                "SUP-002", "QA Team Lead");
+        secondCompanySupervisor.setCompany(companyTwo);
         Coordinator coordinator = new Coordinator(
                 "CO-001", "Melissa Chan", "melissa.chan@example.edu.my",
                 "ITC-001", "Faculty of Computing and Informatics");
@@ -62,6 +67,7 @@ public final class SampleDataLoader {
         store.addUser(pendingStudent);
         store.addUser(academicSupervisor); // Supporting account for placement assignment only.
         store.addUser(companySupervisor);
+        store.addUser(secondCompanySupervisor);
         store.addUser(coordinator);
 
         Application approvedApplication = new Application(
@@ -107,5 +113,12 @@ public final class SampleDataLoader {
         opportunityThree.addApplication(otherApplication);
         placementController.createPlacementFromApplication(otherApplication)
                 .assignAcademicSupervisor(otherSupervisor);
+
+        // Keep a Pending application for the already-full opportunity so the
+        // Coordinator can demonstrate the capacity rejection rule in the UI.
+        Application fullCapacityTestApplication = new Application(
+                "APP-005", pendingStudent, opportunityThree);
+        store.addApplication(fullCapacityTestApplication);
+        opportunityThree.addApplication(fullCapacityTestApplication);
     }
 }

@@ -177,6 +177,26 @@ public class AcademicSupervisorController {
         );
     }
 
+    /** Returns only Company Supervisors belonging to the selected placement's company. */
+    public List<CompanySupervisor> getCompanySupervisorsForPlacement(String placementId) {
+        Placement placement = getApprovedPlacement(placementId);
+        if (placement.getApplication() == null
+                || placement.getApplication().getOpportunity() == null
+                || placement.getApplication().getOpportunity().getCompany() == null) {
+            return new ArrayList<>();
+        }
+
+        String companyId = placement.getApplication().getOpportunity().getCompany().getCompanyId();
+        List<CompanySupervisor> matching = new ArrayList<>();
+        for (CompanySupervisor candidate : dataStore.getCompanySupervisors()) {
+            if (candidate.getCompany() != null
+                    && companyId.equals(candidate.getCompany().getCompanyId())) {
+                matching.add(candidate);
+            }
+        }
+        return matching;
+    }
+
     // Record the Company Supervisor for a placement
     public void recordCompanySupervisor(
             String placementId,

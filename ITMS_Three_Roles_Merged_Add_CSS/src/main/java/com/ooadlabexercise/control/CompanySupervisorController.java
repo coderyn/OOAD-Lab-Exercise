@@ -110,6 +110,18 @@ public class CompanySupervisorController {
     // They derive the supervisor's company scope from placements assigned to the current supervisor.
     public List<Company> getCompaniesForCurrentSupervisor() {
         Map<String, Company> unique = new LinkedHashMap<>();
+
+        // Show the company linked to this sample account even before a placement
+        // has been recorded against the supervisor. Placement visibility remains
+        // controlled separately by getAssignedInterns().
+        CompanySupervisor supervisor = requireCurrentSupervisor(null);
+        Company ownCompany = supervisor.getCompany();
+        if (ownCompany != null) {
+            unique.put(ownCompany.getCompanyId(), ownCompany);
+        }
+
+        // Also retain any company represented by an assigned placement, so older
+        // records remain visible even if the account's company link is missing.
         for (Placement p : getAllAssignedPlacements()) {
             Company c = companyOf(p);
             if (c != null) unique.put(c.getCompanyId(), c);

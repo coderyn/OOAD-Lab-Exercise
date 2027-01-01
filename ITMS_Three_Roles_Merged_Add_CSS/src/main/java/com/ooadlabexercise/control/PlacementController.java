@@ -77,6 +77,20 @@ public class PlacementController {
             throw new IllegalArgumentException("Reported company supervisor name cannot be empty.");
         }
 
+        // A Company Supervisor can only be recorded for a placement at their own company.
+        if (placement.getApplication() == null
+                || placement.getApplication().getOpportunity() == null
+                || placement.getApplication().getOpportunity().getCompany() == null) {
+            throw new IllegalStateException("The placement does not have a valid company.");
+        }
+
+        if (sup.getCompany() == null
+                || !placement.getApplication().getOpportunity().getCompany().getCompanyId()
+                        .equals(sup.getCompany().getCompanyId())) {
+            throw new IllegalArgumentException(
+                    "The selected Company Supervisor does not belong to the placement's company.");
+        }
+
         placement.recordCompanySupervisor(sup, reportedName.trim());
     }
 
