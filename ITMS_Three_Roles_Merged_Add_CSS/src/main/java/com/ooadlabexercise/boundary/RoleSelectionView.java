@@ -16,6 +16,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -73,6 +74,19 @@ public class RoleSelectionView extends Stage {
 
         accountComboBox.setPromptText("Choose a sample account");
         accountComboBox.setMaxWidth(Double.MAX_VALUE);
+        // Keep this screen's account popup compact so all roles fit without scrolling.
+        accountComboBox.setCellFactory(listView -> new ListCell<Person>() {
+            {
+                setStyle("-fx-min-height: 32px; -fx-pref-height: 32px; "
+                        + "-fx-max-height: 32px; -fx-padding: 4 12 4 12;");
+            }
+
+            @Override
+            protected void updateItem(Person person, boolean empty) {
+                super.updateItem(person, empty);
+                setText(empty || person == null ? null : person.toString());
+            }
+        });
         VBox.setVgrow(accountComboBox, Priority.NEVER);
 
         Button continueButton = new Button("Continue");
@@ -106,6 +120,7 @@ public class RoleSelectionView extends Stage {
         // Sort only the displayed account list; the shared DataStore order is unchanged.
         supportedAccounts.sort(Comparator.comparingInt(person -> getRoleDisplayOrder(person.getRole())));
         accountComboBox.setItems(FXCollections.observableArrayList(supportedAccounts));
+        accountComboBox.setVisibleRowCount(Math.max(1, supportedAccounts.size()));
         if (!supportedAccounts.isEmpty()) {
             accountComboBox.getSelectionModel().selectFirst();
         }
