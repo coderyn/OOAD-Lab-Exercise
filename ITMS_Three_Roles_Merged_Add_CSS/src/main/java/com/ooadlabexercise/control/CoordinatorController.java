@@ -95,6 +95,7 @@ public class CoordinatorController {
             existingOpportunity.setDescription(cleanDescription);
             existingOpportunity.setCompany(company);
 
+            rejectRemainingApplications(id); // Reject remaining pending applications if capacity is reached
             return existingOpportunity;
 
         } else {
@@ -110,31 +111,49 @@ public class CoordinatorController {
         }
     }
     
-    //3. Approve a Pending application, create a Placement and cancel other applications
+    // 3. Approve a Pending application, create a Placement, cancel other applications and reject remaining applications if full
     public Placement approveApplication(String applicationId) {
         DataStore store = DataStore.getInstance();
         Application application = store.findApplicationById(applicationId);
 
         if (application == null) {
-            throw new IllegalArgumentException("Application not found: " + applicationId);
+            throw new IllegalArgumentException(
+                "Application not found: " + applicationId
+            );
         }
+
         if (!application.isPending()) {
-            throw new IllegalStateException("Only a Pending application can be approved.");
+            throw new IllegalStateException(
+                "Only a Pending application can be approved."
+            );
         }
 
         Opportunity opportunity = application.getOpportunity();
+
         if (!validateCapacity(opportunity.getOpportunityId())) {
-            throw new IllegalStateException("Cannot approve: opportunity has reached full capacity.");
+            throw new IllegalStateException(
+                "Cannot approve: opportunity has reached full capacity."
+            );
         }
-        // Cancel other applications for the same student
+
         String studentId = application.getStudent().getUserId();
-        if (application.getStudent().hasApprovedPlacement() || placementController.getPlacementForStudent(studentId) != null) {
-            throw new IllegalStateException("Student already has an approved placement.");
+
+        if (application.getStudent().hasApprovedPlacement() ||
+            placementController.getPlacementForStudent(studentId) != null) {
+
+            throw new IllegalStateException(
+                "Student already has an approved placement."
+            );
         }
 
         application.approve();
         Placement placement = placementController.createPlacementFromApplication(application);
+
         cancelOtherApplications(studentId, application.getApplicationId());
+
+        // Automatically reject pending applications if capacity is reached
+        rejectRemainingApplications(opportunity.getOpportunityId());
+
         return placement;
     }
 
@@ -223,5 +242,21 @@ public class CoordinatorController {
     public boolean validateCapacity (String opportunityId) {
         Opportunity opportunity = DataStore.getInstance().findOpportunityById(opportunityId);
         return opportunity != null && opportunity.hasAvailableSlot();
+    }
+
+    //10. reject remaining pending applications when an opportunity is full
+    private void rejectRemainingApplications(String opportunityId) {
+        Opportunity opportunity = DataStore.getInstance()
+                .findOpportunityById(opportunityId);
+
+        if (opportunity == null || opportunity.hasAvailableSlot()) {
+            return;
+        }
+
+        for (Application application : opportunity.getApplications()) {
+            if (application.isPending()) {
+                application.reject();
+            }
+        }
     }
 }

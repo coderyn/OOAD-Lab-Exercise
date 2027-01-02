@@ -120,5 +120,50 @@ public final class SampleDataLoader {
                 "APP-005", pendingStudent, opportunityThree);
         store.addApplication(fullCapacityTestApplication);
         opportunityThree.addApplication(fullCapacityTestApplication);
+
+        // Fourth student for automatic application rejection testing
+        Student testStudent = new Student(
+                "ST-004",
+                "Ryan Lee",
+                "ryan.lee@example.edu.my",
+                "STU-2026004",
+                "Bachelor of Computer Science"
+        );
+
+        store.addUser(testStudent);
+        // Opportunity for testing automatic rejection
+        Opportunity opportunityFour = new Opportunity(
+                "OP-004",
+                "Data Analyst Intern",
+                1,
+                "Assist with data analysis and reporting.",
+                companyOne
+        );
+
+        store.addOpportunity(opportunityFour);
+        companyOne.addOpportunity(opportunityFour);
+
+        // Daniel Lim's application
+        Application capacityTestApplicationOne = new Application(
+                "APP-006",
+                pendingStudent,
+                opportunityFour
+        );
+
+        // Ryan Lee's application
+        Application capacityTestApplicationTwo = new Application(
+                "APP-007",
+                testStudent,
+                opportunityFour
+        );
+
+        // Register applications in DataStore
+        store.addApplication(capacityTestApplicationOne);
+        store.addApplication(capacityTestApplicationTwo);
+
+        // Register applications under the opportunity
+        opportunityFour.addApplication(capacityTestApplicationOne);
+        opportunityFour.addApplication(capacityTestApplicationTwo);
     }
+    
 }
